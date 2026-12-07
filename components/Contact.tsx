@@ -33,12 +33,12 @@ export default function Contact({ profile }: { profile: Profile }) {
         body: JSON.stringify(data),
       });
       const json = await res.json();
-      if (!res.ok) throw new Error(json.error ?? 'Pesan gagal dikirim.');
+      if (!res.ok) throw new Error(json.error ?? 'Your message could not be sent.');
 
       form.reset();
       setStatus('sent');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Pesan gagal dikirim.');
+      setError(err instanceof Error ? err.message : 'Your message could not be sent.');
       setStatus('error');
     }
   }
@@ -84,12 +84,12 @@ export default function Contact({ profile }: { profile: Profile }) {
             {status === 'sent' ? (
               <div className="flex flex-col items-center justify-center py-12 text-center">
                 <CheckCircle2 className="mb-4 h-12 w-12 text-emerald-400" />
-                <h3 className="text-xl font-bold">Pesan terkirim</h3>
+                <h3 className="text-xl font-bold">Message sent</h3>
                 <p className="mt-2 text-sm text-slate-400">
-                  Terima kasih. Saya akan membalas lewat email secepatnya.
+                  Thank you. I&apos;ll get back to you by email as soon as I can.
                 </p>
                 <button type="button" onClick={() => setStatus('idle')} className="btn-ghost mt-6">
-                  Kirim pesan lagi
+                  Send another message
                 </button>
               </div>
             ) : (
@@ -102,9 +102,9 @@ export default function Contact({ profile }: { profile: Profile }) {
                 <div className="grid gap-5 sm:grid-cols-2">
                   <div>
                     <label className="field-label" htmlFor="c-name">
-                      Nama
+                      Name
                     </label>
-                    <input id="c-name" name="name" required maxLength={120} className="field" placeholder="Nama kamu" />
+                    <input id="c-name" name="name" required maxLength={120} className="field" placeholder="Your name" />
                   </div>
                   <div>
                     <label className="field-label" htmlFor="c-email">
@@ -117,25 +117,25 @@ export default function Contact({ profile }: { profile: Profile }) {
                       required
                       maxLength={200}
                       className="field"
-                      placeholder="email@contoh.com"
+                      placeholder="you@example.com"
                     />
                   </div>
                 </div>
                 <div>
                   <label className="field-label" htmlFor="c-subject">
-                    Subjek
+                    Subject
                   </label>
                   <input
                     id="c-subject"
                     name="subject"
                     maxLength={200}
                     className="field"
-                    placeholder="Tawaran kerja, kolaborasi, ..."
+                    placeholder="Job opportunity, collaboration, ..."
                   />
                 </div>
                 <div>
                   <label className="field-label" htmlFor="c-body">
-                    Pesan
+                    Message
                   </label>
                   <textarea
                     id="c-body"
@@ -144,7 +144,7 @@ export default function Contact({ profile }: { profile: Profile }) {
                     rows={5}
                     maxLength={4000}
                     className="field resize-y"
-                    placeholder="Tulis pesanmu di sini..."
+                    placeholder="Write your message here..."
                   />
                 </div>
 
@@ -158,12 +158,12 @@ export default function Contact({ profile }: { profile: Profile }) {
                   {status === 'sending' ? (
                     <>
                       <Loader2 className="h-4 w-4 animate-spin" />
-                      Mengirim...
+                      Sending...
                     </>
                   ) : (
                     <>
                       <Send className="h-4 w-4" />
-                      Kirim Pesan
+                      Send Message
                     </>
                   )}
                 </button>

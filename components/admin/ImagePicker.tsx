@@ -2,7 +2,7 @@
 
 import { ImagePlus, Loader2, Trash2 } from 'lucide-react';
 import { useRef, useState } from 'react';
-import { compressImage, formatBytes } from '@/lib/compress';
+import { discardUpload, uploadImage } from '@/lib/upload-client';
 
 export type PickedImage = { url: string; path: string };
 
@@ -40,7 +40,7 @@ export default function ImagePicker({
   /** Hapus file hanya kalau itu upload sementara, bukan gambar yang tersimpan. */
   async function discardIfUnsaved(path: string | undefined) {
     if (!path || path === savedPath) return;
-    await fetch(`/api/upload?path=${encodeURIComponent(path)}`, { method: 'DELETE' });
+    await discardUpload(path);
   }
 
   async function handleFile(event: React.ChangeEvent<HTMLInputElement>) {
@@ -53,23 +53,13 @@ export default function ImagePicker({
     setInfo('');
 
     try {
-      const compressed = await compressImage(file, { maxSize });
-
-      const form = new FormData();
-      form.append('file', compressed.file);
-      form.append('folder', folder);
-      const res = await fetch('/api/upload', { method: 'POST', body: form });
-      const json = await res.json();
-      if (!res.ok) throw new Error(json.error ?? 'Upload gagal.');
+      const uploaded = await uploadImage(file, folder, maxSize);
 
       // Upload sementara sebelumnya tidak dipakai lagi -> buang.
       await discardIfUnsaved(value?.path);
 
-      onChange({ url: json.url, path: json.path });
-      setInfo(
-        `${formatBytes(compressed.originalBytes)} -> ${formatBytes(compressed.bytes)} ` +
-          `(${compressed.width}x${compressed.height} px)`
-      );
+      onChange({ url: uploaded.url, path: uploaded.path });
+      setInfo(uploaded.info);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Gagal memproses gambar.');
     } finally {

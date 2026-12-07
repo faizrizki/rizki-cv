@@ -98,7 +98,7 @@ export default function About({
           {/* Bio */}
           <Reveal direction="right" className="glass-card no-lift rounded-2xl p-8 lg:col-span-2">
             <h3 className="mb-4 text-xl font-bold">
-              Fresh graduate, <span className="text-gradient">bukan pemula</span>
+              Fresh graduate, <span className="text-gradient">not a beginner</span>
             </h3>
             <p className="leading-relaxed text-slate-400">{profile.bio}</p>
           </Reveal>

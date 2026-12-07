@@ -2,8 +2,10 @@
 
 import { Loader2, Save, X } from 'lucide-react';
 import { useState } from 'react';
+import { discardUpload } from '@/lib/upload-client';
+import GalleryPicker from './GalleryPicker';
 import ImagePicker, { type PickedImage } from './ImagePicker';
-import type { Project } from '@/lib/types';
+import type { GalleryImage, Project } from '@/lib/types';
 
 const CATEGORIES = ['Web App', 'Mobile App', 'Website', 'API / Backend', 'UI/UX', 'Lainnya'];
 
@@ -17,6 +19,14 @@ export type ProjectDraft = {
   project_date: string;
   featured: boolean;
   image: PickedImage | null;
+  role: string;
+  problem: string;
+  approach: string;
+  /** Satu poin per baris. */
+  highlights: string;
+  challenges: string;
+  outcome: string;
+  gallery: GalleryImage[];
 };
 
 function toDraft(project?: Project | null): ProjectDraft {
@@ -32,6 +42,27 @@ function toDraft(project?: Project | null): ProjectDraft {
     image: project?.thumbnail_url
       ? { url: project.thumbnail_url, path: project.thumbnail_path }
       : null,
+    role: project?.case_study.role ?? '',
+    problem: project?.case_study.problem ?? '',
+    approach: project?.case_study.approach ?? '',
+    highlights: project?.case_study.highlights.join('\n') ?? '',
+    challenges: project?.case_study.challenges ?? '',
+    outcome: project?.case_study.outcome ?? '',
+    gallery: project?.gallery ?? [],
+  };
+}
+
+function caseStudyOf(draft: ProjectDraft) {
+  return {
+    role: draft.role.trim(),
+    problem: draft.problem.trim(),
+    approach: draft.approach.trim(),
+    highlights: draft.highlights
+      .split('\n')
+      .map((line) => line.trim())
+      .filter(Boolean),
+    challenges: draft.challenges.trim(),
+    outcome: draft.outcome.trim(),
   };
 }
 
@@ -44,7 +75,9 @@ export default function ProjectForm({
   onCancel: () => void;
   onSaved: () => void;
 }) {
-  const [draft, setDraft] = useState<ProjectDraft>(() => toDraft(project));
+  const [initial] = useState<ProjectDraft>(() => toDraft(project));
+  const [draft, setDraft] = useState<ProjectDraft>(initial);
+  const savedGalleryPaths = (project?.gallery ?? []).map((img) => img.path);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
@@ -64,6 +97,10 @@ export default function ProjectForm({
     setBusy(true);
     setError('');
 
+    const caseStudy = caseStudyOf(draft);
+    const caseStudyChanged = JSON.stringify(caseStudy) !== JSON.stringify(caseStudyOf(initial));
+    const galleryChanged = JSON.stringify(draft.gallery) !== JSON.stringify(initial.gallery);
+
     const payload = {
       title: draft.title,
       description: draft.description,
@@ -75,6 +112,10 @@ export default function ProjectForm({
       featured: draft.featured,
       thumbnail_url: draft.image?.url ?? '',
       thumbnail_path: draft.image?.path ?? '',
+      // Hanya dikirim kalau berubah, supaya edit biasa tetap jalan walau
+      // migrasi studi kasus belum dijalankan.
+      ...(caseStudyChanged ? { case_study: caseStudy } : {}),
+      ...(galleryChanged ? { gallery: draft.gallery } : {}),
     };
 
     try {
@@ -96,9 +137,11 @@ export default function ProjectForm({
   async function handleCancel() {
     const path = draft.image?.path;
     const wasSaved = project?.thumbnail_path;
-    if (path && path !== wasSaved) {
-      await fetch(`/api/upload?path=${encodeURIComponent(path)}`, { method: 'DELETE' });
-    }
+    const unsaved = draft.gallery
+      .map((img) => img.path)
+      .filter((p) => !savedGalleryPaths.includes(p));
+    if (path && path !== wasSaved) unsaved.push(path);
+    await Promise.all(unsaved.map((p) => discardUpload(p)));
     onCancel();
   }
 
@@ -239,6 +282,93 @@ export default function ProjectForm({
           onChange={(image) => set('image', image)}
           savedPath={project?.thumbnail_path ?? ''}
         />
+
+        <fieldset className="space-y-5 rounded-xl border border-white/10 p-5">
+          <legend className="px-2 text-sm font-bold text-indigo-300">Studi Kasus (opsional)</legend>
+          <p className="text-xs leading-relaxed text-slate-500">
+            Tampil di halaman detail project. Tulis dalam bahasa Inggris. Bagian yang dikosongkan tidak
+            ditampilkan. Pisahkan paragraf dengan satu baris kosong.
+          </p>
+
+          <div>
+            <label className="field-label" htmlFor="p-role">
+              My Role
+            </label>
+            <input
+              id="p-role"
+              value={draft.role}
+              onChange={(e) => set('role', e.target.value)}
+              maxLength={300}
+              className="field"
+              placeholder="Full-stack developer, team of 4 — owned the backend and database"
+            />
+          </div>
+
+          {(
+            [
+              ['problem', 'The Problem', 'Masalah apa yang dipecahkan, dan untuk siapa?'],
+              ['approach', 'The Approach', 'Bagaimana solusinya dirancang dan kenapa memilih cara itu?'],
+            ] as const
+          ).map(([key, label, hint]) => (
+            <div key={key}>
+              <label className="field-label" htmlFor={`p-${key}`}>
+                {label}
+              </label>
+              <textarea
+                id={`p-${key}`}
+                value={draft[key]}
+                onChange={(e) => set(key, e.target.value)}
+                rows={4}
+                maxLength={3000}
+                className="field resize-y"
+                placeholder={hint}
+              />
+            </div>
+          ))}
+
+          <div>
+            <label className="field-label" htmlFor="p-highlights">
+              Key Highlights
+            </label>
+            <textarea
+              id="p-highlights"
+              value={draft.highlights}
+              onChange={(e) => set('highlights', e.target.value)}
+              rows={5}
+              className="field resize-y"
+              placeholder={'Offline-first sync with idempotent operations\nRole-based access control'}
+            />
+            <p className="mt-1 text-xs text-slate-500">Satu poin per baris. Maksimal 12 poin.</p>
+          </div>
+
+          {(
+            [
+              ['challenges', 'Challenges', 'Bagian tersulit dan cara kamu menyelesaikannya.'],
+              ['outcome', 'Outcome & Lessons', 'Hasilnya (angka kalau ada) dan apa yang kamu pelajari.'],
+            ] as const
+          ).map(([key, label, hint]) => (
+            <div key={key}>
+              <label className="field-label" htmlFor={`p-${key}`}>
+                {label}
+              </label>
+              <textarea
+                id={`p-${key}`}
+                value={draft[key]}
+                onChange={(e) => set(key, e.target.value)}
+                rows={4}
+                maxLength={3000}
+                className="field resize-y"
+                placeholder={hint}
+              />
+            </div>
+          ))}
+
+          <GalleryPicker
+            value={draft.gallery}
+            onChange={(gallery) => set('gallery', gallery)}
+            savedPaths={savedGalleryPaths}
+          />
+        </fieldset>
 
         {error && (
           <p className="rounded-lg border border-rose-500/20 bg-rose-500/10 px-4 py-3 text-sm text-rose-300">

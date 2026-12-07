@@ -1,4 +1,5 @@
 import ProjectManager from '@/components/admin/ProjectManager';
+import { normalizeProject } from '@/lib/projects';
 import { adminClient } from '@/lib/supabase';
 import type { Project } from '@/lib/types';
 
@@ -14,7 +15,7 @@ export default async function AdminProjectsPage() {
       .order('created_at', { ascending: false });
 
     if (dbError) throw dbError;
-    projects = (data as Project[]) ?? [];
+    projects = ((data as Project[]) ?? []).map(normalizeProject);
   } catch (err) {
     error = err instanceof Error ? err.message : 'Gagal membaca data project.';
   }

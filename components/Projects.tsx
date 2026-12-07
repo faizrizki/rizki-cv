@@ -1,12 +1,15 @@
 'use client';
 
-import { ExternalLink, Github, ImageIcon } from 'lucide-react';
+import { ArrowUpRight, ExternalLink, Github, ImageIcon } from 'lucide-react';
+import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import Reveal from './Reveal';
 import SectionHeading from './SectionHeading';
 import type { Project } from '@/lib/types';
 
-export default function Projects({ projects }: { projects: Project[] }) {
+export type ProjectCard = Project & { slug: string };
+
+export default function Projects({ projects }: { projects: ProjectCard[] }) {
   const categories = useMemo(() => {
     const set = new Set<string>();
     for (const p of projects) if (p.category) set.add(p.category);
@@ -40,7 +43,7 @@ export default function Projects({ projects }: { projects: Project[] }) {
         )}
 
         {visible.length === 0 ? (
-          <p className="py-12 text-center text-slate-500">Project akan segera ditambahkan.</p>
+          <p className="py-12 text-center text-slate-500">Projects coming soon.</p>
         ) : (
           <div className="grid gap-6 md:grid-cols-2">
             {visible.map((project, i) => (
@@ -51,7 +54,11 @@ export default function Projects({ projects }: { projects: Project[] }) {
                 as="article"
                 className="group glass-card no-lift overflow-hidden rounded-2xl"
               >
-                <div className="relative aspect-video overflow-hidden bg-slate-900">
+                <Link
+                  href={`/projects/${project.slug}`}
+                  aria-label={`Read the ${project.title} case study`}
+                  className="relative block aspect-video overflow-hidden bg-slate-900"
+                >
                   {project.thumbnail_url ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
@@ -78,12 +85,12 @@ export default function Projects({ projects }: { projects: Project[] }) {
                       Featured
                     </span>
                   )}
-                </div>
+                </Link>
 
                 <div className="p-6">
                   <div className="mb-3 flex items-start justify-between gap-4">
                     <h3 className="text-lg font-bold transition-colors duration-300 group-hover:text-indigo-400">
-                      {project.title}
+                      <Link href={`/projects/${project.slug}`}>{project.title}</Link>
                     </h3>
                     {project.project_date && (
                       <span className="shrink-0 pt-1 text-xs text-slate-500">{project.project_date}</span>
@@ -107,8 +114,14 @@ export default function Projects({ projects }: { projects: Project[] }) {
                     </div>
                   )}
 
-                  {(project.url || project.repo_url) && (
-                    <div className="flex flex-wrap items-center gap-4 text-sm">
+                  <div className="flex flex-wrap items-center gap-4 text-sm">
+                      <Link
+                        href={`/projects/${project.slug}`}
+                        className="inline-flex items-center gap-1.5 font-semibold text-white hover:text-indigo-300"
+                      >
+                        Case Study
+                        <ArrowUpRight className="h-4 w-4" />
+                      </Link>
                       {project.url && (
                         <a
                           href={project.url}
@@ -131,8 +144,7 @@ export default function Projects({ projects }: { projects: Project[] }) {
                           Source
                         </a>
                       )}
-                    </div>
-                  )}
+                  </div>
                 </div>
               </Reveal>
             ))}

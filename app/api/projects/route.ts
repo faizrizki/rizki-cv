@@ -1,6 +1,19 @@
 import { revalidatePath } from 'next/cache';
-import { asString, asTechArray, asUrl, fail, guard, ok, withErrors } from '@/lib/api';
+import {
+  asCaseStudy,
+  asGallery,
+  asString,
+  asTechArray,
+  asUrl,
+  dbErrorMessage,
+  fail,
+  guard,
+  ok,
+  withErrors,
+} from '@/lib/api';
+import { normalizeProject } from '@/lib/projects';
 import { adminClient } from '@/lib/supabase';
+import type { Project } from '@/lib/types';
 
 export const runtime = 'nodejs';
 
@@ -15,7 +28,7 @@ const GET = withErrors(async () => {
     .order('created_at', { ascending: false });
 
   if (error) return fail(error.message, 500);
-  return ok({ projects: data });
+  return ok({ projects: (data as Project[]).map(normalizeProject) });
 });
 
 const POST = withErrors(async (request: Request) => {
@@ -44,12 +57,16 @@ const POST = withErrors(async (request: Request) => {
     project_date: asString(body.project_date, 60),
     featured: Boolean(body.featured),
     sort_order: Number.isFinite(Number(body.sort_order)) ? Number(body.sort_order) : 0,
+    // Hanya dikirim kalau diisi, supaya membuat project tetap jalan walau
+    // migrasi studi kasus belum dijalankan.
+    ...('case_study' in body ? { case_study: asCaseStudy(body.case_study) } : {}),
+    ...('gallery' in body ? { gallery: asGallery(body.gallery) } : {}),
   };
 
   const { data, error } = await adminClient().from('projects').insert(payload).select().single();
-  if (error) return fail(error.message, 500);
+  if (error) return fail(dbErrorMessage(error.message), 500);
 
-  revalidatePath('/');
+  revalidatePath('/', 'layout');
   return ok({ project: data });
 });
 

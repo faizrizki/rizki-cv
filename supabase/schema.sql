@@ -111,6 +111,11 @@ create table if not exists public.projects (
 
 create index if not exists projects_sort_idx on public.projects (sort_order asc, created_at desc);
 
+-- Isi halaman studi kasus (/projects/<slug>) dan galeri screenshot.
+alter table public.projects
+  add column if not exists case_study jsonb not null default '{}'::jsonb,
+  add column if not exists gallery    jsonb not null default '[]'::jsonb;
+
 drop trigger if exists trg_projects_updated_at on public.projects;
 create trigger trg_projects_updated_at before update on public.projects
   for each row execute function public.set_updated_at();
@@ -190,7 +195,7 @@ insert into public.profile (
   'Muhammad Rizki',
   'Software Engineer',
   array['Software Engineer', 'Web Developer', 'Mobile Developer', 'Fresh Graduate'],
-  'Fresh graduate Rekayasa Perangkat Lunak Telkom University. I turn requirements into working products, from database to interface.',
+  'Software Engineering graduate from Telkom University. I turn requirements into working products, from database to interface.',
   'Software Engineering graduate from Telkom University, with a vocational software engineering background behind it: seven years of formal training in building software. I have built three projects from requirement to working product, including my final-year project: a Scrum-style project management tool with story points and a kanban board. Comfortable across the stack, and already working the way teams do: Git branching, automation testing with Katalon, and static analysis with SonarCloud inside CI/CD.',
   'mrizki282930@gmail.com',
   '+62 815 812 5370',
@@ -226,12 +231,12 @@ where not exists (
 
 -- 4. EDUCATIONS ------------------------------------------------------------
 insert into public.educations (degree, institution, year_range, note, sort_order)
-select 'Bachelor of Software Engineering (S1 Rekayasa Perangkat Lunak)', 'Telkom University', '2022 - 2026',
+select 'Bachelor of Software Engineering', 'Telkom University', '2022 - 2026',
        'Coursework in software design, database systems, software testing, and system analysis.', 1
 where not exists (select 1 from public.educations where institution = 'Telkom University');
 
 insert into public.educations (degree, institution, year_range, note, sort_order)
-select 'Vocational High School - Software Engineering (RPL)', 'SMK Informatika Pesat, Bogor', '2019 - 2022', '', 2
+select 'Vocational High School - Software Engineering', 'SMK Informatika Pesat, Bogor', '2019 - 2022', '', 2
 where not exists (select 1 from public.educations where institution = 'SMK Informatika Pesat, Bogor');
 
 -- 5. PROJECTS --------------------------------------------------------------

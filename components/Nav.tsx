@@ -11,14 +11,19 @@ const LINKS = [
   { href: '#contact', label: 'Contact' },
 ];
 
-export default function Nav({ initials }: { initials: string }) {
+/**
+ * `onHome` false dipakai di halaman lain (mis. studi kasus): link anchor
+ * diarahkan ke landing page dan penanda section aktif dimatikan.
+ */
+export default function Nav({ initials, onHome = true }: { initials: string; onHome?: boolean }) {
+  const prefix = onHome ? '' : '/';
   const [open, setOpen] = useState(false);
   const [progress, setProgress] = useState(0);
   const [active, setActive] = useState('');
 
   useEffect(() => {
     // Elemen section dicari sekali, bukan tiap event scroll.
-    const sections = LINKS.map((link) => ({
+    const sections = (onHome ? LINKS : []).map((link) => ({
       href: link.href,
       el: document.querySelector(link.href),
     }));
@@ -54,7 +59,7 @@ export default function Nav({ initials }: { initials: string }) {
     measure();
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
-  }, []);
+  }, [onHome]);
 
   return (
     <nav
@@ -62,7 +67,7 @@ export default function Nav({ initials }: { initials: string }) {
       style={{ background: 'rgba(2,6,23,0.94)' }}
     >
       <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-4">
-        <a href="#hero" className="text-xl font-bold text-gradient">
+        <a href={onHome ? '#hero' : '/'} className="text-xl font-bold text-gradient">
           {initials}
         </a>
 
@@ -70,7 +75,7 @@ export default function Nav({ initials }: { initials: string }) {
           {LINKS.map((link) => (
             <a
               key={link.href}
-              href={link.href}
+              href={prefix + link.href}
               data-active={active === link.href}
               className="nav-link text-sm text-slate-400 transition-colors duration-300 hover:text-white data-[active=true]:text-white"
             >
@@ -80,13 +85,13 @@ export default function Nav({ initials }: { initials: string }) {
         </div>
 
         <div className="flex items-center gap-4">
-          <a href="#contact" className="hidden md:inline-flex btn-primary !px-5 !py-2.5">
+          <a href={`${prefix}#contact`} className="hidden md:inline-flex btn-primary !px-5 !py-2.5">
             Hire Me
           </a>
           <button
             type="button"
             onClick={() => setOpen((v) => !v)}
-            aria-label={open ? 'Tutup menu' : 'Buka menu'}
+            aria-label={open ? 'Close menu' : 'Open menu'}
             aria-expanded={open}
             className="text-slate-400 transition-colors hover:text-white md:hidden"
           >
@@ -100,7 +105,7 @@ export default function Nav({ initials }: { initials: string }) {
           {LINKS.map((link) => (
             <a
               key={link.href}
-              href={link.href}
+              href={prefix + link.href}
               onClick={() => setOpen(false)}
               className="block text-sm text-slate-400 hover:text-white"
             >
@@ -108,7 +113,7 @@ export default function Nav({ initials }: { initials: string }) {
             </a>
           ))}
           <a
-            href="#contact"
+            href={`${prefix}#contact`}
             onClick={() => setOpen(false)}
             className="block text-sm font-semibold text-indigo-400"
           >

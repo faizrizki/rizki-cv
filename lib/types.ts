@@ -44,6 +44,27 @@ export type Education = {
   sort_order: number;
 };
 
+export type GalleryImage = { url: string; path: string };
+
+/** Isi halaman studi kasus. Semua field opsional; yang kosong tidak ditampilkan. */
+export type CaseStudy = {
+  role: string;
+  problem: string;
+  approach: string;
+  highlights: string[];
+  challenges: string;
+  outcome: string;
+};
+
+export const EMPTY_CASE_STUDY: CaseStudy = {
+  role: '',
+  problem: '',
+  approach: '',
+  highlights: [],
+  challenges: '',
+  outcome: '',
+};
+
 export type Project = {
   id: string;
   title: string;
@@ -57,6 +78,8 @@ export type Project = {
   project_date: string;
   featured: boolean;
   sort_order: number;
+  case_study: CaseStudy;
+  gallery: GalleryImage[];
   created_at: string;
   updated_at: string;
 };

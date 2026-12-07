@@ -28,6 +28,10 @@ Satu query itu sekaligus membuat:
 
 Script-nya idempotent, aman dijalankan ulang tanpa bikin data dobel.
 
+**Sudah punya database dari versi lama?** Jalankan juga file di
+`supabase/migrations/` (urut tanggal) di SQL Editor. Contoh:
+`2026-12-07-case-study.sql` menambah kolom studi kasus dan galeri project.
+
 Ambil kredensialnya di **Project Settings -> API**:
 - `Project URL` -> `NEXT_PUBLIC_SUPABASE_URL`
 - `anon public` -> `NEXT_PUBLIC_SUPABASE_ANON_KEY`
@@ -74,6 +78,23 @@ Login di `/admin` pakai `ADMIN_PASSWORD`. Sesi bertahan 12 jam.
 
 Isi form project: **judul**, **deskripsi**, **link demo**, **link repository**,
 **kategori**, **periode**, **tech stack** (dipisah koma), dan **thumbnail**.
+
+### Halaman studi kasus
+
+Setiap project punya halaman sendiri di `/projects/<slug>`. Slug diambil dari
+judul (bagian sebelum tanda "—"), mis. "titik — Offline-first POS" jadi
+`/projects/titik`. Di form project ada bagian **Studi Kasus**: My Role, The
+Problem, The Approach, Key Highlights (satu poin per baris), Challenges,
+Outcome, dan galeri screenshot (maks 8). Bagian yang kosong tidak ditampilkan.
+
+### Preview link & SEO
+
+- Gambar preview (og:image) dibuat otomatis: halaman utama memakai foto, nama,
+  role, dan tagline; tiap studi kasus memakai judul, deskripsi, tech stack,
+  dan thumbnail-nya.
+- `/sitemap.xml` berisi halaman utama dan semua halaman project.
+- Alamat situs diambil dari domain produksi Vercel. Kalau nanti pakai domain
+  sendiri, isi env `NEXT_PUBLIC_SITE_URL` (mis. `https://rizki.dev`).
 
 ### Kompresi gambar
 

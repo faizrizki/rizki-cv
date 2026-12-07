@@ -1,7 +1,10 @@
 import type { Metadata, Viewport } from 'next';
+import { siteUrl } from '@/lib/site';
 import './globals.css';
 
 export const metadata: Metadata = {
+  // Dasar URL absolut untuk og:image, canonical, dan link lain di meta tag.
+  metadataBase: new URL(siteUrl()),
   title: 'Muhammad Rizki — Software Engineer',
   description:
     'Portfolio of Muhammad Rizki, Software Engineering graduate from Telkom University. Web, mobile, and full-stack projects.',

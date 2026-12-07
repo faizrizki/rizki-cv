@@ -17,7 +17,7 @@ const POST = withErrors(async (request: Request) => {
   try {
     body = await request.json();
   } catch {
-    return fail('Request tidak valid.');
+    return fail('Invalid request.');
   }
 
   // Jebakan bot: field "website" tersembunyi dari manusia, dan form yang
@@ -33,15 +33,15 @@ const POST = withErrors(async (request: Request) => {
 
   const ip = clientIp(request);
   if (perIp.blockedFor(ip) > 0) {
-    return fail('Terlalu banyak pesan dalam waktu singkat. Coba lagi beberapa menit lagi.', 429);
+    return fail('Too many messages in a short time. Please try again in a few minutes.', 429);
   }
 
   const name = asString(body.name, 120);
   const email = asString(body.email, 200);
   const text = asString(body.body, 4000);
 
-  if (!name || !email || !text) return fail('Nama, email, dan pesan wajib diisi.');
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return fail('Format email tidak valid.');
+  if (!name || !email || !text) return fail('Name, email, and message are required.');
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return fail('Please enter a valid email address.');
 
   const supabase = adminClient();
   const hourAgo = new Date(Date.now() - 60 * 60 * 1000).toISOString();
@@ -50,7 +50,7 @@ const POST = withErrors(async (request: Request) => {
     .select('id', { count: 'exact', head: true })
     .gte('created_at', hourAgo);
   if (!countError && (count ?? 0) >= MAX_PER_HOUR) {
-    return fail('Kotak pesan sedang penuh. Coba lagi nanti atau kirim lewat email.', 429);
+    return fail('The inbox is busy right now. Please try again later or send an email instead.', 429);
   }
 
   perIp.hit(ip);
@@ -62,7 +62,7 @@ const POST = withErrors(async (request: Request) => {
     body: text,
   });
 
-  if (error) return fail('Pesan gagal disimpan. Coba lagi nanti.', 500);
+  if (error) return fail('Your message could not be sent. Please try again later.', 500);
   return ok();
 });
 

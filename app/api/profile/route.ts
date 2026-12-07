@@ -58,7 +58,7 @@ const PATCH = withErrors(async (request: Request) => {
     await supabase.storage.from(STORAGE_BUCKET).remove([oldPath]);
   }
 
-  revalidatePath('/');
+  revalidatePath('/', 'layout');
   return ok({ profile: data });
 });
 

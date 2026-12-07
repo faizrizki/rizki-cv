@@ -1,3 +1,5 @@
+import { cache } from 'react';
+import { normalizeProject } from './projects';
 import { publicClient } from './supabase';
 import {
   FALLBACK_PROFILE,
@@ -18,7 +20,11 @@ export type SiteData = {
   connected: boolean;
 };
 
-export async function getSiteData(): Promise<SiteData> {
+/**
+ * Dibungkus cache() supaya generateMetadata, halaman, dan gambar OG dalam
+ * satu render memakai hasil query yang sama, bukan menembak Supabase berkali-kali.
+ */
+export const getSiteData = cache(async (): Promise<SiteData> => {
   const empty: SiteData = {
     profile: FALLBACK_PROFILE,
     skills: [],
@@ -53,11 +59,11 @@ export async function getSiteData(): Promise<SiteData> {
       skills: (skills.data as SkillGroup[]) ?? [],
       experiences: (experiences.data as Experience[]) ?? [],
       educations: (educations.data as Education[]) ?? [],
-      projects: (projects.data as Project[]) ?? [],
+      projects: ((projects.data as Project[]) ?? []).map(normalizeProject),
       connected: true,
     };
   } catch (err) {
     console.error('[getSiteData] gagal membaca Supabase:', err);
     return empty;
   }
-}
+});

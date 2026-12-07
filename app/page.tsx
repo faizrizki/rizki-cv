@@ -10,17 +10,12 @@ import Projects from '@/components/Projects';
 import SideRails from '@/components/SideRails';
 import Skills from '@/components/Skills';
 import { getSiteData } from '@/lib/data';
+import { initialsOf } from '@/lib/initials';
+import { projectSlug } from '@/lib/projects';
 
 /** Halaman di-regenerate tiap 60 detik; perubahan dari CMS langsung
  *  memicu revalidate lewat revalidatePath, jadi tetap terasa instan. */
 export const revalidate = 60;
-
-function initialsOf(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (!parts.length) return 'MR.';
-  const letters = parts.length === 1 ? parts[0].slice(0, 2) : parts[0][0] + parts[parts.length - 1][0];
-  return `${letters.toUpperCase()}.`;
-}
 
 export async function generateMetadata(): Promise<Metadata> {
   const { profile } = await getSiteData();
@@ -30,7 +25,8 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title,
     description,
-    openGraph: { title, description, type: 'website' },
+    alternates: { canonical: '/' },
+    openGraph: { title, description, type: 'website', url: '/' },
     twitter: { card: 'summary_large_image', title, description },
   };
 }
@@ -50,8 +46,8 @@ export default async function HomePage() {
       <main className="gradient-bg">
         {!connected && (
           <div className="fixed bottom-4 left-1/2 z-50 -translate-x-1/2 rounded-xl border border-amber-500/30 bg-amber-950/95 px-5 py-3 text-center text-sm text-amber-200">
-            Supabase belum terhubung. Jalankan <code className="font-mono">supabase/schema.sql</code> dan
-            isi <code className="font-mono">.env.local</code>.
+            Supabase is not connected. Run <code className="font-mono">supabase/schema.sql</code> and
+            fill in <code className="font-mono">.env.local</code>.
           </div>
         )}
 
@@ -63,7 +59,7 @@ export default async function HomePage() {
         <div className="section-divider" />
         <Journey experiences={experiences} educations={educations} />
         <div className="section-divider" />
-        <Projects projects={projects} />
+        <Projects projects={projects.map((p) => ({ ...p, slug: projectSlug(p, projects) }))} />
         <div className="section-divider" />
         <Contact profile={profile} />
         <Footer profile={profile} />
