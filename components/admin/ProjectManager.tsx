@@ -88,7 +88,7 @@ export default function ProjectManager({ initialProjects }: { initialProjects: P
     setBusyId(projects[index].id);
     setError('');
     try {
-      await Promise.all(
+      const responses = await Promise.all(
         reordered.map((project, i) =>
           fetch(`/api/projects/${project.id}`, {
             method: 'PATCH',
@@ -97,9 +97,16 @@ export default function ProjectManager({ initialProjects }: { initialProjects: P
           })
         )
       );
+      const failed = responses.find((res) => !res.ok);
+      if (failed) {
+        const json = await failed.json().catch(() => ({}));
+        throw new Error(json.error ?? 'Gagal mengubah urutan.');
+      }
       await reload();
-    } catch {
-      setError('Gagal mengubah urutan.');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Gagal mengubah urutan.');
+      // Kembalikan tampilan ke urutan yang benar-benar tersimpan.
+      await reload();
     } finally {
       setBusyId(null);
     }
@@ -126,6 +133,9 @@ export default function ProjectManager({ initialProjects }: { initialProjects: P
 
       {mode.kind !== 'closed' && (
         <ProjectForm
+          // Key wajib: tanpa ini, klik Edit di project lain saat form masih
+          // terbuka memakai draft lama dan menimpakannya ke project baru.
+          key={mode.kind === 'edit' ? mode.project.id : 'new'}
           project={mode.kind === 'edit' ? mode.project : null}
           onCancel={() => setMode({ kind: 'closed' })}
           onSaved={async () => {

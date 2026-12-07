@@ -19,6 +19,8 @@ export default function ProfileForm({ profile }: { profile: Profile }) {
       ? { url: profile.photo_url, path: pathFromPublicUrl(profile.photo_url) }
       : null
   );
+  /** Path foto yang tersimpan di database; picker tidak boleh menghapusnya. */
+  const [savedPhotoPath, setSavedPhotoPath] = useState(pathFromPublicUrl(profile.photo_url));
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState('');
@@ -43,6 +45,7 @@ export default function ProfileForm({ profile }: { profile: Profile }) {
       if (!res.ok) throw new Error(json.error ?? 'Gagal menyimpan profil.');
 
       setSaved(true);
+      setSavedPhotoPath(photo?.path ?? '');
       router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Gagal menyimpan profil.');
@@ -142,6 +145,7 @@ export default function ProfileForm({ profile }: { profile: Profile }) {
               label="Foto Profil"
               aspect="aspect-square"
               maxSize={800}
+              savedPath={savedPhotoPath}
             />
           </div>
         </section>

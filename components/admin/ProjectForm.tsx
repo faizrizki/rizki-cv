@@ -234,7 +234,11 @@ export default function ProjectForm({
           <p className="mt-1 text-xs text-slate-500">Pisahkan dengan koma. Maksimal 12 item.</p>
         </div>
 
-        <ImagePicker value={draft.image} onChange={(image) => set('image', image)} />
+        <ImagePicker
+          value={draft.image}
+          onChange={(image) => set('image', image)}
+          savedPath={project?.thumbnail_path ?? ''}
+        />
 
         {error && (
           <p className="rounded-lg border border-rose-500/20 bg-rose-500/10 px-4 py-3 text-sm text-rose-300">

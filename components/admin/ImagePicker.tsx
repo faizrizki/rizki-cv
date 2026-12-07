@@ -9,6 +9,11 @@ export type PickedImage = { url: string; path: string };
 /**
  * Pilih gambar -> dikompres di browser (resize 1200px + WebP) -> langsung
  * di-upload ke Supabase Storage. Yang disimpan ke form hanya URL + path-nya.
+ *
+ * `savedPath` adalah gambar yang saat ini tersimpan di database. File itu
+ * TIDAK dihapus di sini, karena form-nya belum tentu disimpan; server yang
+ * menghapusnya setelah perubahan berhasil disimpan. Yang dihapus di sini
+ * hanya upload sementara yang belum pernah tersimpan.
  */
 export default function ImagePicker({
   value,
@@ -17,6 +22,7 @@ export default function ImagePicker({
   label = 'Thumbnail',
   aspect = 'aspect-video',
   maxSize = 1200,
+  savedPath = '',
 }: {
   value: PickedImage | null;
   onChange: (next: PickedImage | null) => void;
@@ -24,11 +30,18 @@ export default function ImagePicker({
   label?: string;
   aspect?: string;
   maxSize?: number;
+  savedPath?: string;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [info, setInfo] = useState('');
+
+  /** Hapus file hanya kalau itu upload sementara, bukan gambar yang tersimpan. */
+  async function discardIfUnsaved(path: string | undefined) {
+    if (!path || path === savedPath) return;
+    await fetch(`/api/upload?path=${encodeURIComponent(path)}`, { method: 'DELETE' });
+  }
 
   async function handleFile(event: React.ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
@@ -49,10 +62,8 @@ export default function ImagePicker({
       const json = await res.json();
       if (!res.ok) throw new Error(json.error ?? 'Upload gagal.');
 
-      // Gambar lama tidak dipakai lagi -> hapus supaya storage tetap lega.
-      if (value?.path) {
-        await fetch(`/api/upload?path=${encodeURIComponent(value.path)}`, { method: 'DELETE' });
-      }
+      // Upload sementara sebelumnya tidak dipakai lagi -> buang.
+      await discardIfUnsaved(value?.path);
 
       onChange({ url: json.url, path: json.path });
       setInfo(
@@ -70,9 +81,7 @@ export default function ImagePicker({
     const path = value?.path;
     onChange(null);
     setInfo('');
-    if (path) {
-      await fetch(`/api/upload?path=${encodeURIComponent(path)}`, { method: 'DELETE' });
-    }
+    await discardIfUnsaved(path);
   }
 
   return (

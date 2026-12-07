@@ -37,7 +37,9 @@ const PATCH = withErrors(async (request: Request, { params }: Params) => {
     patch.sort_order = Number.isFinite(Number(body.sort_order)) ? Number(body.sort_order) : 0;
   }
 
-  // Ganti thumbnail: hapus file lama dulu supaya storage tidak menumpuk.
+  // Ganti thumbnail: catat file lama, tapi baru dihapus setelah update
+  // berhasil. Kalau update gagal, project tetap menunjuk ke file yang masih ada.
+  let staleThumbnail = '';
   if ('thumbnail_url' in body) {
     const { data: current } = await supabase
       .from('projects')
@@ -45,12 +47,9 @@ const PATCH = withErrors(async (request: Request, { params }: Params) => {
       .eq('id', id)
       .maybeSingle();
 
-    const oldPath = current?.thumbnail_path as string | undefined;
+    const oldPath = (current?.thumbnail_path as string | undefined) ?? '';
     const newPath = asString(body.thumbnail_path, 300);
-
-    if (oldPath && oldPath !== newPath) {
-      await supabase.storage.from(STORAGE_BUCKET).remove([oldPath]);
-    }
+    if (oldPath && oldPath !== newPath) staleThumbnail = oldPath;
 
     patch.thumbnail_url = asString(body.thumbnail_url, 600);
     patch.thumbnail_path = newPath;
@@ -60,6 +59,8 @@ const PATCH = withErrors(async (request: Request, { params }: Params) => {
 
   const { data, error } = await supabase.from('projects').update(patch).eq('id', id).select().single();
   if (error) return fail(error.message, 500);
+
+  if (staleThumbnail) await supabase.storage.from(STORAGE_BUCKET).remove([staleThumbnail]);
 
   revalidatePath('/');
   return ok({ project: data });

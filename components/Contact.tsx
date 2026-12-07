@@ -1,7 +1,7 @@
 'use client';
 
 import { CheckCircle2, Loader2, Mail, MapPin, Phone, Send } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Reveal from './Reveal';
 import SectionHeading from './SectionHeading';
 import type { Profile } from '@/lib/types';
@@ -11,11 +11,17 @@ type Status = 'idle' | 'sending' | 'sent' | 'error';
 export default function Contact({ profile }: { profile: Profile }) {
   const [status, setStatus] = useState<Status>('idle');
   const [error, setError] = useState('');
+  /** Kapan form mulai tampil; server menolak kiriman yang terlalu cepat (bot). */
+  const [startedAt, setStartedAt] = useState(0);
+
+  useEffect(() => {
+    if (status === 'idle') setStartedAt(Date.now());
+  }, [status]);
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = event.currentTarget;
-    const data = Object.fromEntries(new FormData(form));
+    const data = { ...Object.fromEntries(new FormData(form)), started_at: startedAt };
 
     setStatus('sending');
     setError('');
@@ -88,6 +94,11 @@ export default function Contact({ profile }: { profile: Profile }) {
               </div>
             ) : (
               <form onSubmit={handleSubmit} className="space-y-5">
+                {/* Jebakan bot: tidak terlihat dan tidak bisa di-tab oleh manusia. */}
+                <div aria-hidden="true" className="absolute -left-[9999px] h-0 w-0 overflow-hidden">
+                  <label htmlFor="c-website">Website</label>
+                  <input id="c-website" name="website" type="text" tabIndex={-1} autoComplete="off" />
+                </div>
                 <div className="grid gap-5 sm:grid-cols-2">
                   <div>
                     <label className="field-label" htmlFor="c-name">

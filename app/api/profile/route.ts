@@ -1,6 +1,7 @@
 import { revalidatePath } from 'next/cache';
 import { asString, asTechArray, asUrl, fail, guard, ok, withErrors } from '@/lib/api';
-import { adminClient } from '@/lib/supabase';
+import { pathFromPublicUrl } from '@/lib/storage-path';
+import { STORAGE_BUCKET, adminClient } from '@/lib/supabase';
 
 export const runtime = 'nodejs';
 
@@ -35,7 +36,14 @@ const PATCH = withErrors(async (request: Request) => {
 
   if (!patch.name) return fail('Nama wajib diisi.');
 
-  const { data, error } = await adminClient()
+  const supabase = adminClient();
+  const { data: current } = await supabase
+    .from('profile')
+    .select('photo_url')
+    .eq('id', 1)
+    .maybeSingle();
+
+  const { data, error } = await supabase
     .from('profile')
     .update(patch)
     .eq('id', 1)
@@ -43,6 +51,12 @@ const PATCH = withErrors(async (request: Request) => {
     .single();
 
   if (error) return fail(error.message, 500);
+
+  // Foto lama baru dihapus setelah profil baru tersimpan.
+  const oldPath = pathFromPublicUrl((current?.photo_url as string | undefined) ?? '');
+  if (oldPath && oldPath !== pathFromPublicUrl(patch.photo_url)) {
+    await supabase.storage.from(STORAGE_BUCKET).remove([oldPath]);
+  }
 
   revalidatePath('/');
   return ok({ profile: data });

@@ -19,28 +19,50 @@ export default function MessageList({ initialMessages }: { initialMessages: Mess
   const router = useRouter();
   const [messages, setMessages] = useState(initialMessages);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [error, setError] = useState('');
 
-  async function toggleRead(message: Message) {
-    setBusyId(message.id);
-    await fetch(`/api/messages/${message.id}`, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ is_read: !message.is_read }),
-    });
-    setMessages((prev) =>
-      prev.map((m) => (m.id === message.id ? { ...m, is_read: !m.is_read } : m))
-    );
-    setBusyId(null);
-    router.refresh();
+  /** Jalankan request; tampilan hanya diubah kalau server benar-benar berhasil. */
+  async function run(id: string, request: () => Promise<Response>, onSuccess: () => void) {
+    setBusyId(id);
+    setError('');
+    try {
+      const res = await request();
+      if (!res.ok) {
+        const json = await res.json().catch(() => ({}));
+        throw new Error(json.error ?? 'Aksi gagal. Coba lagi.');
+      }
+      onSuccess();
+      router.refresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Aksi gagal. Coba lagi.');
+    } finally {
+      setBusyId(null);
+    }
   }
 
-  async function remove(message: Message) {
+  function toggleRead(message: Message) {
+    return run(
+      message.id,
+      () =>
+        fetch(`/api/messages/${message.id}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ is_read: !message.is_read }),
+        }),
+      () =>
+        setMessages((prev) =>
+          prev.map((m) => (m.id === message.id ? { ...m, is_read: !message.is_read } : m))
+        )
+    );
+  }
+
+  function remove(message: Message) {
     if (!confirm(`Hapus pesan dari ${message.name}?`)) return;
-    setBusyId(message.id);
-    await fetch(`/api/messages/${message.id}`, { method: 'DELETE' });
-    setMessages((prev) => prev.filter((m) => m.id !== message.id));
-    setBusyId(null);
-    router.refresh();
+    return run(
+      message.id,
+      () => fetch(`/api/messages/${message.id}`, { method: 'DELETE' }),
+      () => setMessages((prev) => prev.filter((m) => m.id !== message.id))
+    );
   }
 
   return (
@@ -53,6 +75,12 @@ export default function MessageList({ initialMessages }: { initialMessages: Mess
           {messages.length} pesan, {messages.filter((m) => !m.is_read).length} belum dibaca.
         </p>
       </div>
+
+      {error && (
+        <p className="mb-6 rounded-lg border border-rose-500/20 bg-rose-500/10 px-4 py-3 text-sm text-rose-300">
+          {error}
+        </p>
+      )}
 
       {messages.length === 0 ? (
         <div className="glass-card no-lift rounded-2xl p-12 text-center">
