@@ -163,8 +163,9 @@ create policy "public read projects"    on public.projects    for select using (
 -- Form kontak dikirim ke /api/messages dan disimpan pakai service role.
 
 -- ============================================================================
---  STORAGE: bucket publik untuk thumbnail project
---  Limit 512 KB per file karena gambar sudah dikompres di browser jadi WebP.
+--  STORAGE: bucket publik untuk gambar project/profil dan CV (PDF)
+--  Limit bucket 4 MB demi PDF CV; gambar tetap dibatasi 512 KB oleh
+--  /api/upload karena sudah dikompres di browser jadi WebP.
 --  Bucket publik -> file bisa dibaca siapa saja tanpa perlu policy tambahan.
 --  Upload dilakukan server-side pakai service role (bypass RLS).
 -- ============================================================================
@@ -173,13 +174,13 @@ values (
   'project-images',
   'project-images',
   true,
-  524288,
-  array['image/webp', 'image/jpeg', 'image/png']
+  4194304,
+  array['image/webp', 'image/jpeg', 'image/png', 'application/pdf']
 )
 on conflict (id) do update
   set public             = true,
-      file_size_limit    = 524288,
-      allowed_mime_types = array['image/webp', 'image/jpeg', 'image/png'];
+      file_size_limit    = 4194304,
+      allowed_mime_types = array['image/webp', 'image/jpeg', 'image/png', 'application/pdf'];
 
 -- ============================================================================
 --  SEED DATA

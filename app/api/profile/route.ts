@@ -39,7 +39,7 @@ const PATCH = withErrors(async (request: Request) => {
   const supabase = adminClient();
   const { data: current } = await supabase
     .from('profile')
-    .select('photo_url')
+    .select('photo_url, cv_url')
     .eq('id', 1)
     .maybeSingle();
 
@@ -52,11 +52,13 @@ const PATCH = withErrors(async (request: Request) => {
 
   if (error) return fail(error.message, 500);
 
-  // Foto lama baru dihapus setelah profil baru tersimpan.
-  const oldPath = pathFromPublicUrl((current?.photo_url as string | undefined) ?? '');
-  if (oldPath && oldPath !== pathFromPublicUrl(patch.photo_url)) {
-    await supabase.storage.from(STORAGE_BUCKET).remove([oldPath]);
-  }
+  // Foto & CV lama baru dihapus setelah profil baru tersimpan.
+  const stale: string[] = [];
+  const oldPhoto = pathFromPublicUrl((current?.photo_url as string | undefined) ?? '');
+  if (oldPhoto && oldPhoto !== pathFromPublicUrl(patch.photo_url)) stale.push(oldPhoto);
+  const oldCv = pathFromPublicUrl((current?.cv_url as string | undefined) ?? '');
+  if (oldCv.startsWith('cv/') && oldCv !== pathFromPublicUrl(patch.cv_url)) stale.push(oldCv);
+  if (stale.length) await supabase.storage.from(STORAGE_BUCKET).remove(stale);
 
   revalidatePath('/', 'layout');
   return ok({ profile: data });

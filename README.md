@@ -30,7 +30,9 @@ Script-nya idempotent, aman dijalankan ulang tanpa bikin data dobel.
 
 **Sudah punya database dari versi lama?** Jalankan juga file di
 `supabase/migrations/` (urut tanggal) di SQL Editor. Contoh:
-`2026-12-07-case-study.sql` menambah kolom studi kasus dan galeri project.
+`2026-12-07-case-study.sql` menambah kolom studi kasus dan galeri project,
+`2026-12-07-cv-upload.sql` membuat bucket storage menerima PDF untuk upload CV
+dari `/admin/profile`.
 
 Ambil kredensialnya di **Project Settings -> API**:
 - `Project URL` -> `NEXT_PUBLIC_SUPABASE_URL`

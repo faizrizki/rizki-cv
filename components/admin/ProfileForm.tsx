@@ -1,10 +1,11 @@
 'use client';
 
-import { CheckCircle2, Loader2, Save } from 'lucide-react';
+import { CheckCircle2, ExternalLink, FileUp, Loader2, Save } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import ImagePicker, { type PickedImage } from './ImagePicker';
 import { pathFromPublicUrl } from '@/lib/storage-path';
+import { discardUpload, uploadCv } from '@/lib/upload-client';
 import type { Profile } from '@/lib/types';
 
 export default function ProfileForm({ profile }: { profile: Profile }) {
@@ -21,6 +22,11 @@ export default function ProfileForm({ profile }: { profile: Profile }) {
   );
   /** Path foto yang tersimpan di database; picker tidak boleh menghapusnya. */
   const [savedPhotoPath, setSavedPhotoPath] = useState(pathFromPublicUrl(profile.photo_url));
+  /** Path CV yang tersimpan di database; jangan dihapus sebelum profil baru tersimpan. */
+  const [savedCvPath, setSavedCvPath] = useState(pathFromPublicUrl(profile.cv_url));
+  const [cvBusy, setCvBusy] = useState(false);
+  const [cvError, setCvError] = useState('');
+  const cvInput = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState('');
@@ -28,6 +34,24 @@ export default function ProfileForm({ profile }: { profile: Profile }) {
   function set<K extends keyof typeof form>(key: K, value: (typeof form)[K]) {
     setForm((prev) => ({ ...prev, [key]: value }));
     setSaved(false);
+  }
+
+  async function handleCvFile(file: File | undefined) {
+    if (!file) return;
+    setCvBusy(true);
+    setCvError('');
+    try {
+      const uploaded = await uploadCv(file);
+      // CV hasil upload sebelumnya yang belum disimpan tidak akan dipakai lagi.
+      const previous = pathFromPublicUrl(form.cv_url);
+      if (previous && previous !== savedCvPath) void discardUpload(previous);
+      set('cv_url', uploaded.url);
+    } catch (err) {
+      setCvError(err instanceof Error ? err.message : 'Upload CV gagal.');
+    } finally {
+      setCvBusy(false);
+      if (cvInput.current) cvInput.current.value = '';
+    }
   }
 
   async function handleSubmit(event: React.FormEvent) {
@@ -46,6 +70,7 @@ export default function ProfileForm({ profile }: { profile: Profile }) {
 
       setSaved(true);
       setSavedPhotoPath(photo?.path ?? '');
+      setSavedCvPath(pathFromPublicUrl(form.cv_url));
       router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Gagal menyimpan profil.');
@@ -189,15 +214,47 @@ export default function ProfileForm({ profile }: { profile: Profile }) {
             </div>
             <div>
               <label className="field-label" htmlFor="f-cv">
-                Link CV
+                CV (PDF)
               </label>
-              <input
-                id="f-cv"
-                value={form.cv_url}
-                onChange={(e) => set('cv_url', e.target.value)}
-                className="field"
-                placeholder="/cv-muhammad-rizki.pdf"
-              />
+              <div className="flex gap-2">
+                <input
+                  id="f-cv"
+                  value={form.cv_url}
+                  onChange={(e) => set('cv_url', e.target.value)}
+                  className="field min-w-0 flex-1"
+                  placeholder="Upload PDF atau tempel link"
+                />
+                <button
+                  type="button"
+                  onClick={() => cvInput.current?.click()}
+                  disabled={cvBusy}
+                  className="btn-ghost shrink-0 !px-4 !py-2 text-sm"
+                >
+                  {cvBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileUp className="h-4 w-4" />}
+                  {cvBusy ? 'Upload...' : 'Upload PDF'}
+                </button>
+                <input
+                  ref={cvInput}
+                  type="file"
+                  accept="application/pdf,.pdf"
+                  className="hidden"
+                  onChange={(e) => handleCvFile(e.target.files?.[0])}
+                />
+              </div>
+              {cvError ? (
+                <p className="mt-1 text-xs text-red-400">{cvError}</p>
+              ) : form.cv_url ? (
+                <a
+                  href={form.cv_url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="mt-1 inline-flex items-center gap-1 text-xs text-indigo-400 hover:text-indigo-300"
+                >
+                  Lihat CV saat ini <ExternalLink className="h-3 w-3" />
+                </a>
+              ) : (
+                <p className="mt-1 text-xs text-slate-500">Maksimal 4 MB. Klik Simpan setelah upload.</p>
+              )}
             </div>
             <div>
               <label className="field-label" htmlFor="f-li">

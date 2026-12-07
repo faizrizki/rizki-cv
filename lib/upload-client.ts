@@ -30,3 +30,14 @@ export async function uploadImage(
 export async function discardUpload(path: string): Promise<void> {
   await fetch(`/api/upload?path=${encodeURIComponent(path)}`, { method: 'DELETE' }).catch(() => {});
 }
+
+/** Upload CV (PDF) apa adanya, tanpa kompresi. */
+export async function uploadCv(file: File): Promise<{ url: string; path: string }> {
+  const form = new FormData();
+  form.append('file', file);
+  form.append('folder', 'cv');
+  const res = await fetch('/api/upload', { method: 'POST', body: form });
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(json.error ?? 'Upload CV gagal.');
+  return { url: json.url, path: json.path };
+}
