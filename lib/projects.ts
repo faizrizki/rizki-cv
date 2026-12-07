@@ -5,6 +5,23 @@ import { EMPTY_CASE_STUDY, type CaseStudy, type GalleryImage, type Project } fro
  * baru ada setelah migrasi dijalankan, jadi baris lama bisa tidak punya
  * keduanya; halaman tetap harus tampil normal.
  */
+/**
+ * Pecah daftar teknologi. Dipisah koma, titik tengah, bullet, atau garis
+ * tegak, karena data lama ada yang tersimpan sebagai satu teks
+ * "Flutter · Go · PostgreSQL".
+ */
+export function splitTech(value: unknown): string[] {
+  const list = Array.isArray(value) ? value : typeof value === 'string' ? [value] : [];
+  const out: string[] = [];
+  for (const item of list) {
+    for (const part of String(item).split(/\s*[,·•|]\s*/)) {
+      const t = part.trim();
+      if (t && !out.includes(t)) out.push(t);
+    }
+  }
+  return out.slice(0, 12);
+}
+
 export function normalizeProject(row: Partial<Project> & { id: string; title: string }): Project {
   const raw = (row.case_study ?? {}) as Partial<CaseStudy>;
   const caseStudy: CaseStudy = {
@@ -22,7 +39,6 @@ export function normalizeProject(row: Partial<Project> & { id: string; title: st
     repo_url: '',
     thumbnail_url: '',
     thumbnail_path: '',
-    tech: [],
     category: '',
     project_date: '',
     featured: false,
@@ -30,6 +46,7 @@ export function normalizeProject(row: Partial<Project> & { id: string; title: st
     created_at: '',
     updated_at: '',
     ...row,
+    tech: splitTech(row.tech),
     case_study: caseStudy,
     gallery,
   } as Project;

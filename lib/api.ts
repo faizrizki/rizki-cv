@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { isAdmin } from './session';
+import { splitTech } from './projects';
 
 export function ok(data: unknown = { ok: true }) {
   return NextResponse.json(data);
@@ -40,15 +41,7 @@ export function asString(value: unknown, max = 500): string {
 
 /** "React, PHP, Supabase" atau ["React"] -> ["React","PHP","Supabase"] */
 export function asTechArray(value: unknown): string[] {
-  const list = Array.isArray(value)
-    ? value
-    : typeof value === 'string'
-      ? value.split(',')
-      : [];
-  return list
-    .map((v) => String(v).trim())
-    .filter(Boolean)
-    .slice(0, 12);
+  return splitTech(value);
 }
 
 /** Terima URL http/https saja; sisanya dianggap kosong. */
